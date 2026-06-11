@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=1.0">
+<title>一掷千金 · Deal or No Deal</title>
+<style>
+  :root {
+    --bg: #06060f; --panel: #0c0c24; --gold: #d4a843; --danger: #c0392b;
+    --safe: #27ae60; --text: #e8e8e8; --sub: #999; --border: #1e1e44;
+    --accent: #2196F3; --chip: #111130;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100dvh; overflow: hidden;
+    background: radial-gradient(ellipse at center, #0d0d2b 0%, #03030c 100%);
+    color: var(--text);
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    display: flex; justify-content: center; align-items: center; padding: 4px;
+  }
+
+  .main-layout {
+    width: 100%; max-width: 4500px; height: 100%; display: flex; gap: 7px;
+  }
+
+  /* ========== 左区 ========== */
+  .left-panel {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; height: 100%;
+  }
+  .left-panel > * { flex-shrink: 0; }
+  .left-panel .board-wrapper { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 5px; }
+
+  /* ========== 右区 — 扩大 1.2 倍 ========== */
+  .right-panel {
+    flex: 1.2; min-width: 0;
+    background: var(--chip); border-radius: 14px; border: 1px solid var(--border);
+    padding: 7px 8px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+  }
+  .right-panel .section-label {
+    text-align: center; color: #f1c40f; font-size: 0.84em; font-weight: bold;
+    letter-spacing: 2px; flex-shrink: 0;
+  }
+
+  .title-area { text-align: center; padding: 1px 0; }
+  .title-area h1 { font-size: 1.26em; color: var(--gold); letter-spacing: 2px; text-shadow: 0 0 19px rgba(212,168,67,0.5); margin: 0; }
+  .title-area .subtitle { font-size: 0.66em; color: var(--sub); }
+
+  /* ========== 主持人播报区 — 每行固定 32 个中文字符 ========== */
+  .host-area {
+    position: relative;
+    background: linear-gradient(145deg, #1a1030, #0e0820);
+    border: 4px solid #d4a843; border-radius: 14px; padding: 14px 20px;
+    box-shadow: 0 0 22px rgba(212,168,67,0.25), 0 0 60px rgba(212,168,67,0.08), inset 0 0 29px rgba(212,168,67,0.04);
+    animation: hostGlow 3s ease-in-out infinite;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    height: 160px; overflow: hidden;
+  }
+  @keyframes hostGlow {
+    0%,100%{box-shadow:0 0 22px rgba(212,168,67,0.25),0 0 60px rgba(212,168,67,0.08),inset 0 0 29px rgba(212,168,67,0.04)}
+    50%{box-shadow:0 0 36px rgba(212,168,67,0.45),0 0 90px rgba(212,168,67,0.18),inset 0 0 46px rgba(212,168,67,0.08)}
+  }
+  .host-area .host-beauty {
+    font-size: 3em; flex-shrink: 0; width: 70px; text-align: center;
+    filter: drop-shadow(0 0 10px rgba(255,200,100,0.6)); transition: transform 0.15s ease-out;
+  }
+  .host-area .host-beauty.bounce { animation: beautyBounceSimple 0.5s ease-out; }
+  @keyframes beautyBounceSimple {
+    0%{transform:scale(0.4);opacity:0} 50%{transform:scale(1.2)} 100%{transform:scale(1);opacity:1}
+  }
+  .host-area .host-msg-wrap {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;
+    max-width: 32ch;
+  }
+  .host-area .host-text {
+    font-size: 1.15em; font-weight: 700; font-style: italic; color: #f5ecd0;
+    line-height: 1.4; letter-spacing: 0.6px; text-shadow: 0 0 7px rgba(212,168,67,0.3);
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    overflow: hidden; word-break: break-all;
+  }
+  .host-area .host-beauty-exclaim {
+    font-size: 0.88em; color: #f8c471; font-style: italic;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 32ch;
+  }
+  .host-area::before {
+    content: ''; position: absolute; top: -1px; left: 10%; right: 10%; height: 2px;
+    background: linear-gradient(90deg, transparent, #f1c40f, #fff, #f1c40f, transparent);
+    animation: shimmer 2s linear infinite;
+  }
+  @keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+
+  .status-bar {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px;
+    background: var(--chip); padding: 5px 12px; border-radius: 6px; font-size: 0.74em;
+  }
+  .status-bar span { color: var(--gold); font-weight: bold; }
+  .loan-tag { background: #e74c3c; color: #fff; padding: 1px 6px; border-radius: 10px; font-size: 0.8em; font-weight: bold; }
+
+  .board {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px;
+    padding: 10px 12px; background: var(--chip); border-radius: 7px;
+    font-size: 0.86em; line-height: 1.4; flex: 1; align-content: start;
+  }
+  .board .col-title { font-weight: bold; color: var(--accent); padding-bottom: 2px; border-bottom: 1px solid var(--border); font-size: 0.9em; }
+  .board .amount { padding: 1px 5px; border-radius: 2px; font-family: 'Courier New', monospace; }
+  .board .amount.removed { text-decoration: line-through; color: #444; }
+  .board .amount.active.high { color: #f1c40f; font-weight: bold; }
+
+  .banker-offer {
+    background: linear-gradient(135deg, #1a0a10, #0d0510); border: 2px solid var(--gold);
+    border-radius: 10px; padding: 6px 12px; text-align: center;
+  }
+  .banker-offer .offer-label { color: #999; font-size: 0.72em; }
+  .banker-offer .offer-amount { font-size: 1.56em; font-weight: bold; color: var(--gold); }
+
+  .action-row { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; }
+  .btn { padding: 8px 24px; border: none; border-radius: 22px; font-size: 0.96em; font-weight: bold; cursor: pointer; transition: all 0.2s; letter-spacing: 1px; }
+  .btn-deal { background: #27ae60; color: #fff; }
+  .btn-deal:hover { background: #2ecc71; transform: translateY(-1px); box-shadow: 0 0 17px rgba(46,204,113,0.5); }
+  .btn-nodeal { background: var(--danger); color: #fff; }
+  .btn-nodeal:hover { background: #e74c3c; transform: translateY(-1px); box-shadow: 0 0 17px rgba(231,76,60,0.5); }
+  .btn-restart { background: var(--accent); color: #fff; }
+  .btn-restart:hover { background: #42a5f5; transform: translateY(-1px); }
+  .btn-next {
+    background: linear-gradient(135deg, #f1c40f, #e67e22); color: #000; font-size: 1.06em;
+    padding: 12px 31px; border: none; border-radius: 26px; font-weight: bold; cursor: pointer;
+    letter-spacing: 1px; transition: all 0.2s; box-shadow: 0 0 19px rgba(241,196,15,0.45);
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 0 29px rgba(241,196,15,0.7); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+  .info-line { text-align: center; color: var(--sub); font-size: 0.74em; }
+  .hint-text { text-align: center; color: #f1c40f; font-size: 0.74em; font-style: italic; }
+
+  .box-beauty-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: 1; align-content: start;
+  }
+  @media (max-width: 760px) { .box-beauty-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; } }
+
+  .box-beauty-cell {
+    display: flex; align-items: center; justify-content: center; gap: 2px; padding: 2px;
+    background: rgba(255,255,255,0.02); border-radius: 7px; transition: all 0.15s;
+  }
+  .box-beauty-cell.opened-cell { background: rgba(0,0,0,0.35); }
+
+  .box-btn {
+    width: 62px; height: 62px; flex-shrink: 0;
+    background: linear-gradient(145deg, #2c3e8c, #1a237e); border: 2px solid #4a5abf;
+    color: #fff; font-weight: bold; font-size: 1.02em; border-radius: 10px; cursor: pointer;
+    transition: all 0.12s; display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  @media (max-width: 1200px) { .box-btn { width: 53px; height: 53px; font-size: 0.94em; } }
+  @media (max-width: 760px)  { .box-btn { width: 60px; height: 60px; font-size: 1.02em; } }
+  .box-btn:hover:not(:disabled) { background: linear-gradient(145deg, #3e50b4, #2c3e8c); border-color: #7c8af0; transform: scale(1.07); }
+  .box-btn:disabled { background: #1a1a2e; border-color: #333; color: #555; cursor: not-allowed; transform: none !important; font-size: 0.78em; }
+  .box-btn.yours { border-color: var(--gold)!important; box-shadow: 0 0 14px rgba(212,168,67,0.55); background: linear-gradient(145deg, #5c4020, #3e2a10)!important; color: var(--gold); }
+  .box-btn.selected { border-color: #f1c40f!important; box-shadow: 0 0 17px rgba(241,196,15,0.75); background: linear-gradient(145deg, #5a4a10, #3e3208)!important; color: #f1c40f; transform: scale(1.05); }
+
+  .beauty-icon { font-size: 1.44em; flex-shrink: 0; width: 24px; text-align: center; }
+  @media (max-width: 1200px) { .beauty-icon { font-size: 1.2em; width: 19px; } }
+  .beauty-icon.react-happy { animation: beautyHappy 0.5s ease-out forwards; filter: drop-shadow(0 0 6px #ffd700); }
+  .beauty-icon.react-sad   { animation: beautySad 0.6s ease-out forwards; filter: drop-shadow(0 0 5px #ff4444); }
+  .beauty-icon.locked-happy { filter: drop-shadow(0 0 4px #ffd700); }
+  .beauty-icon.locked-sad   { filter: drop-shadow(0 0 2px #ff4444); }
+  .beauty-icon.neutral { opacity: 0.7; }
+  @keyframes beautyHappy { 0%{transform:scale(1.8)}40%{transform:scale(0.9)}70%{transform:scale(1.2)}100%{transform:scale(1)} }
+  @keyframes beautySad   { 0%{transform:scale(1.5)}40%{transform:scale(0.8)translateY(5px)}70%{transform:scale(1.1)translateY(-2px)}100%{transform:scale(1)translateY(0)} }
+
+  .box-beauty-cell .box-result { font-size: 0.6em; color: #aaa; font-family: 'Courier New', monospace; position: absolute; bottom: 0; right: 2px; }
+
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center;
+    z-index: 1000; padding: 14px;
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal-box {
+    background: var(--panel); border: 2px solid var(--gold); border-radius: 17px;
+    padding: 22px 19px; max-width: 624px; width: 100%; max-height: 85vh;
+    overflow-y: auto; text-align: left; line-height: 1.55; font-size: 0.98em; color: #ccc;
+  }
+  .modal-box h2 { text-align: center; color: var(--gold); font-size: 0.78em; margin-bottom: 7px; letter-spacing: 1px; }
+  .modal-box h3 { color: var(--accent); margin: 12px 0 5px; font-size: 0.55em; }
+  .modal-box p { font-size: 0.51em; margin: 4px 0; }
+  .modal-box ul { padding-left: 22px; margin: 4px 0; }
+  .modal-box li { font-size: 0.50em; margin-bottom: 2px; }
+  .modal-box .highlight { color: var(--gold); font-weight: bold; }
+  .modal-box .danger-text { color: #e74c3c; font-weight: bold; }
+  .modal-box .info-text { color: #7ec8e3; }
+  .modal-box .btn-confirm { display: block; margin: 17px auto 0; padding: 14px 43px; background: var(--gold); color: #000; border: none; border-radius: 26px; font-size: 0.57em; font-weight: bold; cursor: pointer; letter-spacing: 1px; }
+  .modal-box .btn-confirm:hover { background: #e8b84b; }
+  .modal-box .btn-danger { display: block; margin: 10px auto 0; padding: 12px 38px; background: var(--danger); color: #fff; border: none; border-radius: 26px; font-size: 0.57em; font-weight: bold; cursor: pointer; }
+  .modal-box .btn-danger:hover { background: #e74c3c; }
+  .modal-box .divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+  .settle-panel {
+    background: var(--chip); border: 2px solid var(--gold); border-radius: 12px;
+    padding: 12px; text-align: center; font-size: 0.84em; flex: 1; overflow-y: auto;
+  }
+  .settle-panel h2 { font-size: 0.66em; color: var(--gold); margin-bottom: 5px; }
+  .settle-panel p { margin: 2px 0; }
+  .settle-panel .final-amount { font-size: 0.9em; font-weight: bold; color: var(--gold); }
+  .settle-panel .net-result { font-size: 0.6em; font-weight: bold; margin: 5px 0; }
+  .settle-table { font-size: 0.33em; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px 4px; margin: 4px 0; text-align: left; }
+  .settle-table div { padding: 1px 2px; }
+  .settle-divider { border: none; border-top: 1px solid var(--border); margin: 5px 0; }
+  .settle-section-title { color: var(--accent); font-weight: bold; font-size: 0.39em; margin: 4px 0 2px; text-align: left; }
+  .settle-btn-row { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin-top: 7px; }
+</style>
+</head>
+<body>
+
+<div class="modal-overlay" id="rulesModal">
+  <div class="modal-box">
+    <h2>🎯 一掷千金</h2>
+    <p style="text-align:center;color:#999">Deal or No Deal · 经典电视游戏节目</p>
+    <h3>🎬 节目背景</h3>
+    <p>《一掷千金》源自荷兰《Miljoenenjacht》，在全球超过 50 个国家播出。核心是<span class="highlight">心理博弈</span>而非知识竞答——你不需要任何技能，只需要勇气和判断力。</p>
+    <h3>📋 核心规则</h3>
+    <ul>
+      <li>场上共 <span class="highlight">26 个密封箱子</span>，金额从 <span class="highlight">$0.01</span> 到 <span class="highlight">$1,000,000</span> 不等。</li>
+      <li>所有金额已在开局<span class="highlight">随机分配并永久锁定</span>，全程不会更改。</li>
+      <li>每轮你需要打开<span class="highlight">指定数量</span>的场上箱子，逐步缩小你手中箱子的价值范围。</li>
+    </ul>
+    <h3>🎲 完整流程</h3>
+    <ul>
+      <li><strong>① 选箱：</strong>从 26 个箱子中选择 <span class="highlight">1 个</span> 作为自己的，它的金额全程保密。</li>
+      <li><strong>② 开箱：</strong>按轮次打开其他箱子：<span class="highlight">6→5→4→3→2→1→1→1→1</span>（共 9 轮）。</li>
+      <li><strong>③ 报价：</strong>每轮结束后，<span class="highlight">银行家</span>根据剩余金额出价购买你的箱子。</li>
+      <li><strong>④ 抉择：</strong>Deal 拿钱走人，或 No Deal 继续开箱。</li>
+    </ul>
+    <h3>🤔 银行家如何出价</h3>
+    <p>银行家并非慈善家。他的报价基于<span class="highlight">剩余金额的期望值</span>乘以一个随轮次递增的<span class="info-text">折扣系数</span>：</p>
+    <ul>
+      <li>早期（第 1-3 轮）：报价仅占期望值的 <span class="highlight">20%~30%</span>，极低。</li>
+      <li>中期（第 4-6 轮）：上升到 <span class="highlight">40%~60%</span>，开始有诚意。</li>
+      <li>后期（第 7-8 轮）：<span class="highlight">70%~90%</span>，逼近真实价值。</li>
+      <li>最终报价：<span class="highlight">约等于期望值</span>，几乎公平。</li>
+    </ul>
+    <p class="info-text">💡 策略提示：前期任何 Deal 通常都是亏的。真正的博弈从第 5 轮才开始。</p>
+    <h3>💰 本局财务规则</h3>
+    <ul>
+      <li>初始余额：<span class="highlight">$100,000</span></li>
+      <li>每局入场费：<span class="highlight">$60,000</span>（开局即从余额扣除）</li>
+      <li>银行家报价 + 剩余余额 = 你的最终总资金</li>
+      <li>余额<span class="danger-text">跨局累计</span>——上一局的盈亏会影响下一局。</li>
+    </ul>
+    <h3>🏦 贷款机制</h3>
+    <p>当余额不足 $60,000 时，系统会弹出贷款选项：</p>
+    <ul>
+      <li>自动补齐入场费差额，进入游戏。</li>
+      <li>贷款金额在<span class="danger-text">本局结束时双倍偿还</span>。</li>
+      <li>示例：贷款 $15,000 → 结束时扣除 $30,000。</li>
+      <li class="danger-text">⚠️ 贷款有风险！如果最终奖金不够还贷，余额将大幅缩水。</li>
+    </ul>
+    <h3>🖱️ 操作说明</h3>
+    <ul>
+      <li>点击右侧箱子<span class="highlight">选中</span>（外框变金色 ✓），再次点击<span class="highlight">取消</span>。</li>
+      <li>选够本轮所需数量后自动逐箱揭晓，无需额外确认。</li>
+      <li>每箱右侧美女会根据金额做出<span class="info-text">表情反应</span>——小额开心，大额哭泣。</li>
+      <li>左侧主持人实时播报战况，金额板同步更新。</li>
+    </ul>
+    <button class="btn-confirm" onclick="closeRules()">✅ 我已了解规则，开始游戏</button>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="loanModal">
+  <div class="modal-box" style="text-align:center">
+    <h2>⚠️ 余额不足</h2>
+    <p>入场费需要 <span class="highlight">$60,000</span></p>
+    <p>当前余额：<span class="danger-text" id="loanBal">$0</span></p>
+    <p>缺口：<span class="danger-text" id="loanGap">$0</span></p>
+    <p style="color:#e74c3c;font-weight:bold;margin-top:10px">💀 贷款将在本局结束时<u>双倍偿还</u>！</p>
+    <p style="color:#999;font-size:0.47em">即贷款 $X → 结束扣除 $2X</p>
+    <button class="btn-confirm" onclick="acceptLoan()">🏦 贷款并继续</button>
+    <button class="btn-danger" onclick="declineLoan()">🚪 不玩了</button>
+  </div>
+</div>
+
+<div class="main-layout">
+  <div class="left-panel">
+    <div class="title-area">
+      <h1>🎯 一掷千金</h1>
+      <div class="subtitle">Deal or No Deal</div>
+    </div>
+
+    <div class="host-area" id="hostArea">
+      <span class="host-beauty" id="hostBeauty">😊</span>
+      <div class="host-msg-wrap">
+        <div class="host-text" id="hostText">请先阅读规则，然后开始游戏。</div>
+        <div class="host-beauty-exclaim" id="hostExclaim"></div>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <div>💰 余额: <span id="cash">$100,000</span></div>
+      <div>📊 净盈亏: <span id="netPL" style="color:#ff9800">$0</span></div>
+      <div>📦 剩余: <span id="remainBoxes">26</span></div>
+      <span id="loanInd" style="display:none"><span class="loan-tag">贷款中</span></span>
+    </div>
+
+    <div class="board-wrapper">
+      <div class="board" id="amountBoard"></div>
+      <div id="roundInfo" class="info-line">等待开始…</div>
+      <div id="hintText" class="hint-text" style="display:none"></div>
+    </div>
+
+    <div class="banker-offer" id="offerPanel" style="display:none">
+      <div class="offer-label">☎️ 银行家报价</div>
+      <div class="offer-amount" id="offerAmount">$0</div>
+    </div>
+
+    <div class="action-row" id="actionRow"></div>
+  </div>
+
+  <div class="right-panel" id="rightPanel">
+    <div class="section-label" id="rightSectionLabel">✨ 每位美女守护一个箱子 ✨</div>
+    <div class="box-beauty-grid" id="boxBeautyGrid"></div>
+    <div id="settlePanel" class="settle-panel" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+const INITIAL_TOTAL=100000,ENTRY_FEE=60000,ALPHA=0.5;
+let totalBalance=INITIAL_TOTAL,loanAmount=0;
+const AMOUNTS=[0.01,1,5,10,25,50,75,100,200,300,400,500,750,1000,5000,10000,25000,50000,75000,100000,200000,300000,400000,500000,750000,1000000];
+const ROUNDS=[6,5,4,3,2,1,1,1,1];
+const BEAUTY={neutral:['😊','🙂','😌','😎','🤗','😉','🥰','😇','💁‍♀️','👩‍🦰'],happy:['😍','🥳','💃','😆','🤩','😁','🥰','😄','🎉','😎'],worried:['😟','😰','😨','😬','😧','😓','🫤','😥'],crying:['😭','💔','😱','😵','😤','😩','🥺','😢'],dead:['💀','☠️','😵‍💫','🫠']};
+const EXCLAIMS={happy:['太好了！','漂亮！','耶！','赚到了！','太棒了！','哇塞！'],neutral:['嗯。','还行吧。','继续加油！','可以的。','不错哦~'],worried:['哎呀…','糟糕！','不妙…','疼啊！','怎么会…'],sad:['天哪！！','不！！','怎么会这样！！','我的天！','💀💀'],dead:['完蛋了…','崩溃了…','一切都毁了…','……'],hostGood:['说得好！','加油！','别怕！','冲！','你可以的！'],hostBad:['太可怕了…','天哪…','我不敢听了…','救命…']};
+function rpick(a){return a[Math.floor(Math.random()*a.length)]}
+function beautyReaction(n){if(n>=500000)return{type:'dead',emoji:rpick(BEAUTY.dead),exclaim:rpick(EXCLAIMS.dead)};if(n>=100000)return{type:'crying',emoji:rpick(BEAUTY.crying),exclaim:rpick(EXCLAIMS.sad)};if(n>=10000)return{type:'worried',emoji:rpick(BEAUTY.worried),exclaim:rpick(EXCLAIMS.worried)};if(n>=1000)return{type:'neutral',emoji:rpick(BEAUTY.neutral),exclaim:rpick(EXCLAIMS.neutral)};return{type:'happy',emoji:rpick(BEAUTY.happy),exclaim:rpick(EXCLAIMS.happy)}}
+function hostBeautyReaction(m,g){if(g===true)return{emoji:rpick(['😍','🥳','😎','🤩','😊','😁']),exclaim:rpick(EXCLAIMS.hostGood)};if(g===false)return{emoji:rpick(['😰','😨','😱','😢','😭','💀']),exclaim:rpick(EXCLAIMS.hostBad)};if(m.includes('漂亮')||m.includes('完美')||m.includes('好')||m.includes('Deal'))return{emoji:rpick(['😍','🥳','😊']),exclaim:rpick(EXCLAIMS.hostGood)};if(m.includes('💥')||m.includes('💀')||m.includes('灾难')||m.includes('没了'))return{emoji:rpick(['😱','😭','💀']),exclaim:rpick(EXCLAIMS.hostBad)};return{emoji:'😊',exclaim:''}}
+const HOST={lowValue:["「漂亮！干净利落！」","「这才对嘛！小额走一个！」","「非常好！毫发无伤！」","「完美！几乎感觉不到疼。」","「轻如鸿毛！好的开始！」"],midLowValue:["「小意思，几百块而已。」","「还行，不痛不痒。」","「这点伤，绷带都不用。」"],midValue:["「嗯…有点出血了。但还能接受。」","「几千块走了，问题不大。」","「小口子，不影响大局。」"],highMidValue:["「哦！这个有点疼了…」","「呼——开始咬人了。」","「几万块没了。还能撑住吗？」"],highValue:["「💥 天哪！！大额陨落！！」","「不——！！这个太狠了！！」","「💀 全场倒吸一口凉气…」","「噢！！！这下伤筋动骨了！！」","「😱 六位数就这么蒸发了！！」"],extremeValue:["「💀💀💀 毁灭性打击！！五十万以上没了！！」","「我不敢看了…这是灾难级别的…」","「🤯 这个箱子改变了一切！！」"],millionLine:["「💔💔💔 一百万美元…消失了。」","「💀 百万梦想，碎在这个箱子里。」"],roundPerfect:["「这一轮简直像在切黄油！全是低额！」","「完美的一轮！银行家现在脸色铁青。」"],roundGood:["「整体不错，没伤到要害。」","「还行的一轮。大额都还在。」"],roundMixed:["「有得有失，但天平还在晃。」","「这一轮不太好也不太坏。」"],roundBad:["「😬 这一轮…不太妙。」","「伤口很深。银行家在笑了。」"],roundDisaster:["「💀 灾难性的一轮。板上血流成河。」"],bankerLowball:["「银行家给了一个侮辱性的价格。他在试探你。」","「这个报价…打发叫花子呢。」"],bankerModerate:["「银行家开始认真起来了。」","「他在给你一个台阶。上不上，看你了。」"],bankerGood:["「👀 银行家这次下了血本。」","「诚意十足的价格。他真的想买你的箱子。」"],bankerFinal:["「⚡ 最终报价。没有下一次了。」","「银行家摊牌了。这是他最后的出价。」"],refuseFirst:["「毫不犹豫！No Deal！游戏继续！」","「好！有胆量！我们接着开！」"],refuseMid:["「又一次拒绝！你的心理素质是真的硬。」","「👏 观众朋友们，这个人不好对付！」"],refuseLate:["「😤 第N次拒绝！！你是铁做的吗？！」","「🤯 这个人不要钱！！他只要箱子！！」"],dealLines:["「Deal！成交！！你选择了落袋为安。」","「好！卖掉！现金是你的了！」"],endingHuge:["「🏆 传奇！！绝对的传奇！！」"],endingGood:["「不错的结局！带着真金白银回家！」"],endingPoor:["「😔 这就是游戏残酷的一面…」","「今天运气没有站在你这边。」"],pickBox:["「请从右侧26个箱子中挑选一个——这是你的命运之箱。」","「选一个箱子。直觉，生日，幸运数字——都可以。每位美女都在守护一个箱子。」"],boxLocked:["「箱子已锁定！美女们，准备好了吗？让我们开始吧——」","「好！这个箱子归你了。游戏正式开始！」"],roundStart:["「第{R}轮正式开始！请选择{N}个箱子打开。」","「第{R}轮！深呼吸——你需要打开{N}个箱子。」"]};
+function pick(a){return rpick(a)}
+function reactToBox(n){if(n>=1000000)return pick(HOST.millionLine);if(n>=500000)return pick(HOST.extremeValue);if(n>=100000)return pick(HOST.highValue);if(n>=10000)return pick(HOST.highMidValue);if(n>=1000)return pick(HOST.midValue);if(n>=100)return pick(HOST.midLowValue);return pick(HOST.lowValue)}
+function summarizeRound(m,t,h){if(h>=3)return pick(HOST.roundDisaster);if(m>=100000)return pick(HOST.roundBad);if(m>=10000)return pick(HOST.roundMixed);if(t<1000)return pick(HOST.roundPerfect);return pick(HOST.roundGood)}
+function presentOffer(o,e,f){if(f)return pick(HOST.bankerFinal);const r=e>0?o/e:0;if(r<0.30)return pick(HOST.bankerLowball);if(r<0.55)return pick(HOST.bankerModerate);return pick(HOST.bankerGood)}
+function reactToRefuse(c){if(c>=6)return pick(HOST.refuseLate);if(c>=3)return pick(HOST.refuseMid);return pick(HOST.refuseFirst)}
+function endingMsg(){const n=totalBalance-INITIAL_TOTAL;if(n>=200000)return pick(HOST.endingHuge);if(n>=0)return pick(HOST.endingGood);return pick(HOST.endingPoor)}
+function fmt(n){if(n>=1000000)return"$1M";if(n>=1000){const k=Math.round(n/100)/10;return"$"+k.toFixed(k===Math.floor(k)?0:1)+"K"}if(n<1)return"$"+n.toFixed(2);return"$"+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function fmtFull(n){if(n<1)return"$"+n.toFixed(2);if(n>=1000000)return"$1,000,000";return"$"+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+class Game{constructor(){this.boxes=shuffle(AMOUNTS);this.opened=new Array(26).fill(false);this.playerBox=-1;this.refuseCount=0;this.roundIdx=0;this.phase='select';this.maxLostThisRound=0;this.totalLostThisRound=0;this.highCountThisRound=0;this.currentOffer=0;this.dealt=false;this.openingQueue=[];this.beauties=[];for(let i=0;i<26;i++)this.beauties.push(rpick(BEAUTY.neutral));this.beautyLocked=new Array(26).fill(false)}get remainingCount(){let c=1;for(let i=0;i<26;i++){if(i!==this.playerBox&&!this.opened[i])c++}return c}get remainingAfter(){return ROUNDS.length-this.roundIdx-1}get boxesToOpen(){return ROUNDS[this.roundIdx]||0}calcEV(){let s=0,c=0;for(let i=0;i<26;i++){if(!this.opened[i]){s+=this.boxes[i];c++}}return c>0?s/c:0}calcOffer(){const e=this.calcEV();return Math.round(e/(1+ALPHA*this.remainingAfter)/100)*100}resetRoundStats(){this.maxLostThisRound=0;this.totalLostThisRound=0;this.highCountThisRound=0}}
+let game;
+const $=id=>document.getElementById(id);
+const hostBeautyEl=$('hostBeauty'),hostTextEl=$('hostText'),hostExclaimEl=$('hostExclaim'),cashEl=$('cash'),netPLEl=$('netPL'),remainBoxesEl=$('remainBoxes'),loanInd=$('loanInd'),amountBoard=$('amountBoard'),roundInfo=$('roundInfo'),hintText=$('hintText'),boxBeautyGrid=$('boxBeautyGrid'),settlePanel=$('settlePanel'),rightSectionLabel=$('rightSectionLabel'),offerPanel=$('offerPanel'),offerAmount=$('offerAmount'),actionRow=$('actionRow'),rulesModal=$('rulesModal'),loanModal=$('loanModal');
+function setHost(m,g){hostTextEl.textContent=m;const r=hostBeautyReaction(m,g);hostBeautyEl.textContent=r.emoji;hostExclaimEl.textContent=r.exclaim?'💬 '+r.exclaim:'';hostBeautyEl.classList.remove('bounce');void hostBeautyEl.offsetWidth;hostBeautyEl.classList.add('bounce')}
+function updateStatus(){cashEl.textContent=fmtFull(totalBalance);const n=totalBalance-INITIAL_TOTAL;netPLEl.textContent=(n>=0?'+':'')+fmtFull(n);netPLEl.style.color=n>=0?'#27ae60':'#e74c3c';remainBoxesEl.textContent=game?game.remainingCount:26;loanInd.style.display=(loanAmount>0)?'inline':'none'}
+function showLoanModal(){const g=ENTRY_FEE-totalBalance;$('loanBal').textContent=fmtFull(totalBalance);$('loanGap').textContent=fmtFull(g);loanModal.classList.remove('hidden')}
+function acceptLoan(){const g=ENTRY_FEE-totalBalance;loanAmount=g;totalBalance+=g;totalBalance-=ENTRY_FEE;loanModal.classList.add('hidden');updateStatus();continueInitGame()}
+function declineLoan(){loanModal.classList.add('hidden');setHost("余额不足，无法开始新游戏。",false);showRightSettle(`<div class="settle-panel"><h2>💸 余额不足</h2><p>余额：<strong>${fmtFull(totalBalance)}</strong>，入场费：<strong>${fmtFull(ENTRY_FEE)}</strong></p><div class="settle-btn-row"><button class="btn btn-restart" onclick="restartGame()">🔄 再试一次</button></div></div>`)}
+function closeRules(){rulesModal.classList.add('hidden');if(totalBalance<ENTRY_FEE){showLoanModal();return}totalBalance-=ENTRY_FEE;loanAmount=0;updateStatus();continueInitGame()}
+function showRightGame(){rightSectionLabel.style.display='';boxBeautyGrid.style.display='';settlePanel.style.display='none'}
+function showRightSettle(h){rightSectionLabel.style.display='none';boxBeautyGrid.style.display='none';settlePanel.style.display='block';settlePanel.innerHTML=h}
+function renderBoxBeautyGrid(interactive=false,clickHandler=null){let h='';for(let i=0;i<26;i++){const o=game.opened[i],isP=(i===game.playerBox),isS=game.openingQueue&&game.openingQueue.includes(i);let cc='box-beauty-cell';if(o)cc+=' opened-cell';let bc='box-btn',bd=true,bl=(i+1).toString();if(isP){bc+=' yours';bl='★'+bl}else if(o){bl=fmt(game.boxes[i]);if(game.boxes[i]>=100000)bl+='!';else if(game.boxes[i]<=10)bl+='✓'}else if(interactive){bd=false;if(isS)bc+=' selected'}let bcl='beauty-icon';const lk=game.beautyLocked[i];if(lk){const r=beautyReaction(game.boxes[i]);if(r.type==='happy')bcl+=' locked-happy';else if(r.type==='crying'||r.type==='dead')bcl+=' locked-sad'}else if(!o){bcl+=' neutral'}h+=`<div class="${cc}" data-idx="${i}"><button class="${bc}" data-idx="${i}" ${bd?'disabled':''}>${bl}</button><span class="${bcl}" data-beauty-idx="${i}">${game.beauties[i]}</span>`;if(o&&!isP)h+=`<span class="box-result">${fmt(game.boxes[i])}</span>`;h+=`</div>`}boxBeautyGrid.innerHTML=h;if(interactive&&clickHandler){boxBeautyGrid.querySelectorAll('button:not(:disabled)').forEach(b=>{b.addEventListener('click',()=>clickHandler(parseInt(b.dataset.idx)))})}}
+function updateBeauty(idx){if(game.beautyLocked[idx])return;const r=beautyReaction(game.boxes[idx]);game.beauties[idx]=r.emoji;game.beautyLocked[idx]=true;const s=boxBeautyGrid.querySelector(`[data-beauty-idx="${idx}"]`);if(s){s.textContent=r.emoji;s.className='beauty-icon '+(r.type==='happy'?'react-happy':'react-sad');setTimeout(()=>{const lc=(r.type==='happy')?'locked-happy':(r.type==='crying'||r.type==='dead')?'locked-sad':'';s.className='beauty-icon '+lc},600)}}
+function renderBoard(){const r=new Set();for(let i=0;i<26;i++){if(game.opened[i])r.add(game.boxes[i])}const m=AMOUNTS.length/2;let h='<div class="col-title">低额区</div><div class="col-title">高额区</div>';for(let i=0;i<m;i++){const l=AMOUNTS[i],ri=AMOUNTS[i+m];const lc=r.has(l)?'removed':'active',rc=r.has(ri)?'removed':(ri>=500000?'active high':'active');h+=`<div class="amount ${lc}">${r.has(l)?'——':fmt(l)}</div>`;h+=`<div class="amount ${rc}">${r.has(ri)?'——':fmt(ri)}${ri>=1000000&&!r.has(ri)?'✨':''}</div>`}amountBoard.innerHTML=h}
+function renderOffer(){offerPanel.style.display='block';offerAmount.textContent=fmtFull(game.currentOffer)}
+function showActions(sd=true){let h='';if(sd)h+='<button class="btn btn-deal" id="btnDeal">💰 Deal 成交</button>';h+='<button class="btn btn-nodeal" id="btnNoDeal">🔴 No Deal</button>';actionRow.innerHTML=h;if(sd)$('btnDeal')?.addEventListener('click',()=>handleDeal());$('btnNoDeal')?.addEventListener('click',()=>handleNoDeal())}
+function continueInitGame(){game=new Game();showRightGame();offerPanel.style.display='none';actionRow.innerHTML='';hintText.style.display='none';setHost(pick(HOST.pickBox),true);roundInfo.textContent='🎲 选择你的箱子（点击即锁定）';updateStatus();renderBoard();renderBoxBeautyGrid(true,(idx)=>pickPlayerBox(idx))}
+function pickPlayerBox(idx){game.playerBox=idx;game.beauties[idx]='👑';game.beautyLocked[idx]=true;setHost(pick(HOST.boxLocked),true);roundInfo.textContent='箱子已锁定！准备开始第 1 轮…';hintText.style.display='none';updateStatus();renderBoard();renderBoxBeautyGrid(false);setTimeout(()=>{game.resetRoundStats();game.roundIdx=0;game.phase='open';startRound()},1200)}
+function startRound(){if(game.roundIdx>=ROUNDS.length){finalShowdown();return}game.resetRoundStats();game.openingQueue=[];const t=game.boxesToOpen;roundInfo.textContent=`第 ${game.roundIdx+1} 轮 · 需开 ${t} 个箱子`;hintText.style.display='block';hintText.textContent='💡 点击选中（金框），再点取消。';setHost(pick(HOST.roundStart).replace('{R}',game.roundIdx+1).replace('{N}',t),true);offerPanel.style.display='none';actionRow.innerHTML='';game.phase='open';updateStatus();renderBoard();renderBoxBeautyGrid(true,(idx)=>onBoxClick(idx))}
+function onBoxClick(idx){if(game.phase!=='open')return;const ex=game.openingQueue.indexOf(idx);if(ex!==-1){game.openingQueue.splice(ex,1);renderBoxBeautyGrid(true,(i)=>onBoxClick(i));setHost(`已取消 ${idx+1} 号箱。当前已选 ${game.openingQueue.length}/${game.boxesToOpen} 个。`,false);return}if(game.openingQueue.length>=game.boxesToOpen)return;game.openingQueue.push(idx);if(game.openingQueue.length===game.boxesToOpen){hintText.style.display='none';renderBoxBeautyGrid(false);setHost(`已选满 ${game.boxesToOpen} 个箱子！美女们，揭晓吧——`,true);revealNextBox()}else{renderBoxBeautyGrid(true,(i)=>onBoxClick(i));setHost(`已选 ${game.openingQueue.length}/${game.boxesToOpen} 个，继续选择。`)}}
+function revealNextBox(){if(game.openingQueue.length===0){finishRound();return}const idx=game.openingQueue.shift();game.opened[idx]=true;const a=game.boxes[idx];game.totalLostThisRound+=a;if(a>game.maxLostThisRound)game.maxLostThisRound=a;if(a>=100000)game.highCountThisRound++;updateBeauty(idx);renderBoard();renderBoxBeautyGrid(false);setHost(`${idx+1} 号箱: ${fmtFull(a)} — ${reactToBox(a)}`,a<=500);updateStatus();setTimeout(()=>revealNextBox(),750)}
+function finishRound(){const s=summarizeRound(game.maxLostThisRound,game.totalLostThisRound,game.highCountThisRound);setHost(s,game.highCountThisRound===0);updateStatus();renderBoard();renderBoxBeautyGrid(false);const ev=game.calcEV();game.currentOffer=game.calcOffer();game.phase='offer';const isF=game.remainingCount===2;setHost(presentOffer(game.currentOffer,ev,isF),!isF||game.currentOffer>=50000);renderOffer();showActions(true);game.roundIdx++}
+function handleDeal(){game.dealt=true;totalBalance+=game.currentOffer;game.phase='over';setHost(pick(HOST.dealLines),true);endGame()}
+function handleNoDeal(){if(game.remainingCount===2){game.dealt=false;game.phase='over';totalBalance+=game.boxes[game.playerBox];endGame()}else{game.refuseCount++;setHost(reactToRefuse(game.refuseCount),true);offerPanel.style.display='none';actionRow.innerHTML='';updateStatus();renderBoard();renderBoxBeautyGrid(false);hintText.style.display='none';setTimeout(()=>startRound(),900)}}
+function finalShowdown(){game.phase='offer';game.currentOffer=game.calcOffer();setHost(presentOffer(game.currentOffer,game.calcEV(),true),false);renderOffer();showActions(true)}
+function endGame(){if(loanAmount>0){totalBalance-=loanAmount*2}offerPanel.style.display='none';actionRow.innerHTML='';hintText.style.display='none';updateStatus();renderBoard();const ba=game.boxes[game.playerBox],fb=totalBalance,net=fb-INITIAL_TOTAL,da=game.dealt?game.currentOffer:0;let h='<h2>🏁 本局结算</h2>';if(game.dealt)h+=`<p>成交金额: <span class="final-amount">${fmtFull(da)}</span></p>`;else h+=`<p>你坚持到了最后！</p>`;h+=`<p>你的 ${game.playerBox+1} 号箱子: <strong>${fmtFull(ba)}</strong></p>`;if(loanAmount>0)h+=`<p style="color:#e74c3c">💀 贷款 ${fmtFull(loanAmount)} × 2 = <strong>-${fmtFull(loanAmount*2)}</strong></p>`;h+=`<p>最终余额: <span class="final-amount">${fmtFull(fb)}</span></p>`;h+=`<p class="net-result" style="color:${net>=0?'#27ae60':'#e74c3c'}">净盈亏: ${net>=0?'+':''}${fmtFull(net)}</p>`;h+=`<p style="font-style:italic">${endingMsg()}</p>`;if(game.dealt&&da>ba)h+=`<p>📈 比箱子多赚 ${fmtFull(da-ba)}！</p>`;else if(game.dealt&&da<ba)h+=`<p>📉 箱子比你拿的多 ${fmtFull(ba-da)}…</p>`;h+=`<div class="settle-section-title">📋 完整分配表（开局锁定，全程未改）</div><div class="settle-table">`;for(let i=0;i<26;i++){let e='';if(i===game.playerBox)e=' ← 你的';else if(game.opened[i])e=' (已开)';h+=`<div>${i+1}号: ${fmtFull(game.boxes[i])}${e}</div>`}h+=`</div><hr class="settle-divider">`;h+=`<p>📊 拒绝次数: ${game.refuseCount} | 最终: ${game.dealt?'Deal 成交':'No Deal 死扛到底'}</p>`;h+=`<div class="settle-btn-row"><button class="btn btn-next" onclick="restartGame()">🔜 下一把</button></div>`;showRightSettle(h);loanAmount=0;renderBoxBeautyGrid(false);setHost(net>=0?"游戏结束！干得漂亮！":"游戏结束…下次好运。",net>=0)}
+function restartGame(){showRightGame();offerPanel.style.display='none';actionRow.innerHTML='';hintText.style.display='none';if(totalBalance<ENTRY_FEE){showLoanModal();return}totalBalance-=ENTRY_FEE;loanAmount=0;updateStatus();continueInitGame()}
+</script>
+</body>
+</html>
